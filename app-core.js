@@ -2258,7 +2258,7 @@ try{if(window.BroadcastChannel&&!/^#demo/.test(location.hash)){const bc=new Broa
 /* ---- 📊 resumo por funcionário: dias escalado × fora do schedule × day off × faltas ---- */
 let WK=null,wkSort={k:'fora',d:-1};
 function wkRange(){const v=$('wkPer').value,t=iso(new Date());$('wkCustom').hidden=v!=='custom';
-  if(v==='wk')return [monOf(t),t];if(v==='w4')return [dAdd(monOf(t),-21),t];if(v==='d90')return [dAdd(t,-89),t];
+  if(v==='wk')return [monOf(t),t];if(v==='wk1'){const m=dAdd(monOf(t),-7);return [m,dAdd(m,6)]}if(v==='w4')return [dAdd(monOf(t),-21),t];if(v==='d90')return [dAdd(t,-89),t];
   if(v==='m0')return [t.slice(0,8)+'01',t];if(v==='m1'){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);const a=iso(d);const e=new Date(d.getFullYear(),d.getMonth()+1,0);return [a,iso(e)]}
   return [$('wkFrom').value,$('wkTo').value]}
 let wkBusy=0;
