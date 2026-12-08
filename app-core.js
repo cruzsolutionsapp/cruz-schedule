@@ -139,7 +139,8 @@ function normRoster(d){return {workers:Array.isArray(d&&d.workers)?[...d.workers
   travel:(d&&d.travel&&typeof d.travel==='object')?{...d.travel}:{},
   drivers:Array.isArray(d&&d.drivers)?d.drivers.filter(x=>typeof x==='string'):[],
   offices:(d&&d.offices&&typeof d.offices==='object')?{...d.offices}:{},
-  boss:(d&&typeof d.boss==='string')?d.boss:''}}
+  boss:(d&&typeof d.boss==='string')?d.boss:'',
+  aliases:(d&&d.aliases&&typeof d.aliases==='object')?{...d.aliases}:{}}}
 function normDay(d){const jobs=Array.isArray(d&&d.jobs)?clone(d.jobs):[];jobs.forEach(j=>{j.id=j.id||nid();j.need=+j.need||0;delete j.calc;j.travel=Number.isFinite(j.travel)?j.travel:null;j.autoShop=!!j.autoShop;j.early=Number.isFinite(j.early)?j.early:30;j.tk=j.tk||'';j.crew=Array.isArray(j.crew)?j.crew:[];['company','address','attire','shop','start','note'].forEach(k=>j[k]=j[k]||'');j.allWeek=!!j.allWeek;j.allWeekWk=!!(j.allWeek&&j.allWeekWk);j.waiting=!!j.waiting;j.office=!!j.office;j.left=Number.isFinite(j.left)?j.left:0});return {date:cur,jobs,sent:(d&&d.sent&&typeof d.sent==='object')?{...d.sent}:{}}}
 
 /* evita re-render enquanto a pessoa digita */
@@ -1931,11 +1932,16 @@ let hrsData=[],hrsOpen={},hrsBusy=0;
 const hKey=s=>tidy(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 /* mesmo funcionário escrito de jeito diferente: "Rogério" / "rogerio" / "Rogério C." = "Rogério Costa" do cadastro
    (só quando bate com UM funcionário só; dois Rogérios no cadastro → não adivinha) */
-function matchWorker(n){const k=hKey(n).replace(/[.,]/g,' ').replace(/\s+/g,' ').trim();if(!k)return null;const W=(S.workers||[]).filter(w=>typeof w==='string'&&tidy(w));
-  const ex=W.find(w=>hKey(w)===k);if(ex)return ex;const t=k.split(' ');
-  const hit=W.filter(w=>{const u=hKey(w).split(' ');if(u[0]!==t[0]||t.length>u.length)return false;
-    let j=1;for(let i=1;i<t.length;i++){while(j<u.length&&!(u[j]===t[i]||(t[i].length<=2&&u[j].startsWith(t[i]))))j++;if(j>=u.length)return false;j++}return true});
-  return hit.length===1?hit[0]:null}
+const nmTok=s=>hKey(s).replace(/[.,]/g,' ').replace(/\s+/g,' ').trim();
+const nmSnd=t=>t.replace(/th/g,'t').replace(/ph/g,'f').replace(/y/g,'i').replace(/z/g,'s').replace(/w/g,'v').replace(/h/g,'').replace(/(.)\1+/g,'$1');
+function nmSub(t,u){if(u[0]!==t[0]||t.length>u.length)return false;let j=1;for(let i=1;i<t.length;i++){while(j<u.length&&!(u[j]===t[i]||(t[i].length<=2&&u[j].startsWith(t[i]))))j++;if(j>=u.length)return false;j++}return true}
+function matchWorker(n){const k=nmTok(n);if(!k)return null;const W=(S.workers||[]).filter(w=>typeof w==='string'&&tidy(w));
+  const al=S.aliases&&S.aliases[k];if(al){const w=W.find(x=>hKey(x)===hKey(al));if(w)return w}
+  const ex=W.find(w=>nmTok(w)===k);if(ex)return ex;
+  for(const f of [x=>x,nmSnd]){const t=k.split(' ').map(f);
+    const one=W.filter(w=>{const u=nmTok(w).split(' ').map(f);return u.join(' ')===t.join(' ')});if(one.length===1)return one[0];
+    const hit=W.filter(w=>{const u=nmTok(w).split(' ').map(f);return nmSub(t,u)||nmSub(u,t)});if(hit.length===1)return hit[0];if(hit.length>1)return null}
+  return null}
 const canonName=n=>matchWorker(n)||fmtName(n);
 const dAdd=(ds,n)=>{const[y,m,d]=ds.split('-').map(Number);const x=new Date(y,m-1,d+n);return iso(x)};
 const monOf=ds=>{const[y,m,d]=ds.split('-').map(Number);const x=new Date(y,m-1,d);return dAdd(ds,-((x.getDay()+6)%7))};
@@ -2278,14 +2284,20 @@ function wkRender(){if(!WK)return;const R=WK.rows.slice(),k=wkSort.k,d=wkSort.d;
   $('wkInfo').innerHTML=`<b>${WK.days}</b> dia${WK.days===1?'':'s'} com escala entre ${esc(WK.a.split('-').reverse().join('/'))} e ${esc(WK.b.split('-').reverse().join('/'))} · ${WK.rows.length} funcionários. Toque no título da coluna pra ordenar.`;
   const th=(key,label)=>`<th class="${key==='name'?'':'hd'} wksort" data-wk="${key}">${label}${wkSort.k===key?(wkSort.d<0?' ▼':' ▲'):''}</th>`;
   $('wkTable').innerHTML=`<thead><tr>${th('name','Funcionário')}${th('work','Escalado')}${th('fora','Fora do schedule')}${th('off','🌴 Day off')}${th('miss','Faltou')}${th('pct','% dos dias')}${th('last','Última vez')}</tr></thead><tbody>`+
-    R.map(p=>{p.pct=pct(p);return `<tr><td><b>${esc(p.name)}</b>${p.reg?'':' <small class="hint">(extra)</small>'}</td><td class="hd">${p.work}</td><td class="hd ${p.fora>=Math.max(3,WK.days/2)?'wkhot':''}">${p.reg?p.fora:'—'}</td><td class="hd">${p.off||''}</td><td class="hd ${p.miss?'wkhot':''}">${p.miss||''}</td>
+    R.map(p=>{p.pct=pct(p);return `<tr><td><b>${esc(p.name)}</b>${p.reg?'':' <small class="hint">(extra)</small>'+(P.cadastro?`<br><select class="wkmerge" data-wkm="${esc(p.name)}" aria-label="É a mesma pessoa que"><option value="">É a mesma pessoa que…</option>${(S.workers||[]).slice().sort((a,b)=>a.localeCompare(b,'pt')).map(w=>`<option>${esc(w)}</option>`).join('')}</select>`:'')}</td><td class="hd">${p.work}</td><td class="hd ${p.fora>=Math.max(3,WK.days/2)?'wkhot':''}">${p.reg?p.fora:'—'}</td><td class="hd">${p.off||''}</td><td class="hd ${p.miss?'wkhot':''}">${p.miss||''}</td>
       <td class="hd"><span class="wkbar"><i style="width:${p.pct}%"></i></span> ${p.pct}%</td><td class="hd">${p.last?esc(dmy(p.last)):'—'}</td></tr>`}).join('')+'</tbody>';
+  const al=Object.entries(S.aliases||{});$('wkAlias').innerHTML=al.length?'Nomes juntados: '+al.map(([k,w])=>`<span class="wkal">${esc(k)} → ${esc(w)}${P.cadastro?` <button class="linkbtn" data-wkun="${esc(k)}" title="Separar de novo">✕</button>`:''}</span>`).join(' · '):'';
   $('wkXls').hidden=!R.length}
 function wkXls(){if(!WK)return;const R=WK.rows.slice().sort((x,y)=>y.work-x.work);const rows=[['Resumo por funcionário · '+WK.a.split('-').reverse().join('/')+' a '+WK.b.split('-').reverse().join('/')+' · '+WK.days+' dias com escala'],[],
   ['Funcionário','Dias escalado','Fora do schedule','Day off','Faltou','% dos dias','Última vez escalado']];
   R.forEach(p=>rows.push([p.name+(p.reg?'':' (extra)'),p.work,p.reg?p.fora:'',p.off,p.miss,WK.days?Math.round(p.work/WK.days*100):0,p.last?p.last.split('-').reverse().join('/'):'']));
   const blob=makeXlsx([{name:'Resumo',rows,bold:[0,2],cols:[28,14,16,10,9,11,18]}]);const u=URL.createObjectURL(blob),el=document.createElement('a');el.href=u;el.download='resumo-funcionarios_'+WK.a+'_a_'+WK.b+'.xlsx';document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 if($('wkPanel')){$('wkPanel').hidden=!P.escala;$('wkPer').onchange=()=>{$('wkCustom').hidden=$('wkPer').value!=='custom';if($('wkPer').value!=='custom')wkLoad()};$('wkGo').onclick=()=>{wkLoad().catch(e=>{console.error(e);$('wkInfo').textContent='Erro: '+(e&&e.message||e)})};$('wkXls').onclick=wkXls;
+  $('wkTable').addEventListener('change',e=>{const s=e.target.closest('[data-wkm]');if(!s||!s.value)return;const from=s.dataset.wkm,to=s.value;
+    if(!confirm('Juntar “'+from+'” com '+to+'?\n\nDaqui pra frente o app conta os dois como a mesma pessoa (resumo, horas do T&M, busca e escala).')){s.value='';return}
+    S.aliases=Object.assign({},S.aliases||{},{[nmTok(from)]:to});saveRoster();toast('Juntado: '+from+' → '+to);wkLoad()});
+  $('wkAlias').addEventListener('click',e=>{const b=e.target.closest('[data-wkun]');if(!b)return;const k=b.dataset.wkun;if(!confirm('Separar “'+k+'” de '+(S.aliases||{})[k]+'?'))return;
+    const a=Object.assign({},S.aliases||{});delete a[k];S.aliases=a;saveRoster();wkLoad()});
   $('wkTable').addEventListener('click',e=>{const t=e.target.closest('[data-wk]');if(!t)return;const k=t.dataset.wk;wkSort=wkSort.k===k?{k,d:-wkSort.d}:{k,d:k==='name'?1:-1};wkRender()})}
 if(viewer)tab('day');
 $('date').value=cur;showWeekday();

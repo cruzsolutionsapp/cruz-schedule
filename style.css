@@ -714,3 +714,6 @@ body.viewer{padding-bottom:24px}
 /* 📊 resumo por funcionário */
 .wksort{cursor:pointer;user-select:none}.wkhot{color:var(--bad);font-weight:700}
 .wkbar{display:inline-block;width:60px;height:8px;background:var(--sunk);border-radius:4px;overflow:hidden;vertical-align:middle}.wkbar i{display:block;height:100%;background:var(--ok)}
+.wkmerge{margin-top:4px;font-size:12px;max-width:220px}.wkal{white-space:nowrap}
+/* espaço no fim da página pra barra de baixo não cobrir a última linha (body tem height:100%) */
+#app{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}body.viewer #app{padding-bottom:0}

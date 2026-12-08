@@ -185,6 +185,7 @@
     '📊 Quem trabalhou mais · quem ficou mais fora': '📊 Who worked most · who sat out most', 'Últimas 4 semanas': 'Last 4 weeks', 'Este mês': 'This month', 'Mês passado': 'Last month',
     'Últimos 3 meses': 'Last 3 months', 'Escolher datas': 'Pick dates', 'Ver resumo': 'Show summary', 'Escalado': 'Scheduled', 'Fora do schedule': 'Unassigned', 'Faltou': 'No-show',
     '% dos dias': '% of days', 'Última vez': 'Last time', '(extra)': '(extra)', 'Conta só os dias que tiveram escala. Toque no título da coluna pra ordenar.': 'Only counts days that had a schedule. Tap a column title to sort.',
+    'É a mesma pessoa que…': 'Same person as…', 'Daqui pra frente o app conta os dois como a mesma pessoa (resumo, horas do T&M, busca e escala).': 'From now on the app counts both as the same person (summary, T&M hours, search and schedule).',
     // confirm (linhas)
     '⚠️ Está SEM assinatura do cliente.': '⚠️ There\'s NO customer signature.', 'Depois de enviada ela fica trancada.': 'Once it\'s sent, it gets locked.'
   };
@@ -197,6 +198,7 @@
   const wdLow = s => s.replace(/\b(domingo|segunda|terça|quarta|quinta|sexta|sábado)\b/gi, m => WD[m.toLowerCase()] || m);
   const pl = (n, a, b) => (+n === 1 ? a : b);
   const RX = [
+    [/^Juntar “(.+)” com (.+)\?$/, 'Merge “$1” with $2?'], [/^Juntado: (.+)$/, 'Merged: $1'], [/^Separar “(.+)” de (.+)\?$/, 'Unmerge “$1” from $2?'], [/^Nomes juntados: /, 'Merged names: '],
     [/^“(.+)” = (.+) \(do cadastro\)$/, '“$1” = $2 (from Setup)'],
     [/^Não consegui carregar o resumo$/, "Couldn't load the summary"],
     [/^(\d+) dias? com escala entre (\S+) e (\S+) · (\d+) funcionários\. Toque no título da coluna pra ordenar\.$/, '$1 days with a schedule between $2 and $3 · $4 workers. Tap a column title to sort.'],
