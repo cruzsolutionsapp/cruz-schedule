@@ -19,7 +19,12 @@ const fbApp = initializeApp(firebaseConfig);
 const auth = getAuth(fbApp);
 setPersistence(auth, browserLocalPersistence).catch(()=>{});
 let fs;
-try { fs = initializeFirestore(fbApp, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
+// Safari do Mac (computador do escritório): o cache guardado do Firestore (IndexedDB, várias abas) dava versão velha
+// e a mudança "voltava" — só acontecia no Mac, nunca no Windows (08/12). Lá usa só memória (sempre o que está no servidor).
+// iPhone/iPad continuam com o cache (funcionam sem internet na obra).
+const MAC_SAFARI = /Macintosh/.test(navigator.userAgent) && /Safari/.test(navigator.userAgent) && !/Chrome|CriOS|Chromium|Edg|Firefox/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1);
+window.MAC_SAFARI = MAC_SAFARI;
+try { fs = MAC_SAFARI ? initializeFirestore(fbApp, {}) : initializeFirestore(fbApp, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
 catch (e) { fs = initializeFirestore(fbApp, {}); }
 
 /* adaptador com a mesma forma usada pelo app */
