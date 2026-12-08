@@ -2301,10 +2301,10 @@ function wkXls(){if(!WK)return;const fo=p=>p.reg?p.fora:-1;
   const R=WK.rows.slice().sort((x,y)=>fo(y)-fo(x)||x.work-y.work||x.name.localeCompare(y.name,'pt'));
   const hot=p=>p.reg&&p.fora>=Math.max(3,WK.days/2);
   const rows=[['Resumo por funcionário · '+WK.a.split('-').reverse().join('/')+' a '+WK.b.split('-').reverse().join('/')+' · '+WK.days+' dias com escala · em ordem de quem ficou mais fora do schedule'],[],
-  ['Funcionário','Fora do schedule','Dias escalado','Day off','Faltou','% dos dias','Última vez escalado','Desde']];
-  R.forEach(p=>rows.push([p.name+(p.reg?'':' (extra)'),p.reg?p.fora:'',p.work,p.off,p.miss,(p.avail?Math.round(p.work/p.avail*100):0)+'%',p.last?p.last.split('-').reverse().join('/'):'',p.from?p.from.split('-').reverse().join('/'):'']));
+  ['Funcionário','Fora do schedule','Dias escalado','Day off','Faltou','% dos dias','Última vez escalado']];
+  R.forEach(p=>rows.push([p.name+(p.reg?'':' (extra)'),p.reg?p.fora:'',p.work,p.off,p.miss,(p.avail?Math.round(p.work/p.avail*100):0)+'%',p.last?p.last.split('-').reverse().join('/'):'']));
   const sty=(ri,ci)=>{if(ri===0)return 1;if(ri===2)return ci===1?6:3;if(ri<3)return null;const p=R[ri-3];if(ci===1)return hot(p)?5:4;if(ci===0)return 3;return 2};
-  const blob=makeXlsx([{name:'Resumo',rows,sty,cols:[28,17,14,10,9,11,19,12]}]);const u=URL.createObjectURL(blob),el=document.createElement('a');el.href=u;el.download='resumo-funcionarios_'+WK.a+'_a_'+WK.b+'.xlsx';document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+  const blob=makeXlsx([{name:'Resumo',rows,sty,cols:[28,17,14,10,9,11,19]}]);const u=URL.createObjectURL(blob),el=document.createElement('a');el.href=u;el.download='resumo-funcionarios_'+WK.a+'_a_'+WK.b+'.xlsx';document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 if($('wkPanel')){$('wkPanel').hidden=!P.escala;$('wkPer').onchange=()=>{$('wkCustom').hidden=$('wkPer').value!=='custom';if($('wkPer').value!=='custom')wkLoad()};$('wkGo').onclick=()=>{wkLoad().catch(e=>{console.error(e);$('wkInfo').textContent='Erro: '+(e&&e.message||e)})};$('wkXls').onclick=wkXls;
   $('wkTable').addEventListener('change',e=>{const s=e.target.closest('[data-wkm]');if(!s||!s.value)return;const from=s.dataset.wkm,to=s.value;
     if(!confirm('Juntar “'+from+'” com '+to+'?\n\nDaqui pra frente o app conta os dois como a mesma pessoa (resumo, horas do T&M, busca e escala).')){s.value='';return}
