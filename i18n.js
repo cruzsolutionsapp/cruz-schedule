@@ -197,6 +197,8 @@
   const wdLow = s => s.replace(/\b(domingo|segunda|terça|quarta|quinta|sexta|sábado)\b/gi, m => WD[m.toLowerCase()] || m);
   const pl = (n, a, b) => (+n === 1 ? a : b);
   const RX = [
+    [/^“(.+)” = (.+) \(do cadastro\)$/, '“$1” = $2 (from Setup)'],
+    [/^Não consegui carregar o resumo$/, "Couldn't load the summary"],
     [/^(\d+) dias? com escala entre (\S+) e (\S+) · (\d+) funcionários\. Toque no título da coluna pra ordenar\.$/, '$1 days with a schedule between $2 and $3 · $4 workers. Tap a column title to sort.'],
     [/^(\d+) livres?$/, '$1 available'], [/^· (\d+) obras? marcadas?(?: · 🌴 (\d+) de day off)?$/, (m, a, b) => '· ' + a + ' ' + pl(a, 'job', 'jobs') + ' booked' + (b ? ' · 🌴 ' + b + ' on day off' : '')],
     [/^✓ livre$/, '✓ available'], [/^✗ já escalado na (.+)$/, '✗ already on $1'], [/^\+(\d+) \(mais\)$/, '+$1 (more)'],

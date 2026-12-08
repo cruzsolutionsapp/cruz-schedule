@@ -581,7 +581,7 @@ $('jobs').addEventListener('click',e=>{
   else if(act==='pickclose'){openPick=null;changed=false}
   else if(act==='pickoff'){toast(offMsg(b.dataset.name));return}
   else if(act==='pick'){const n=b.dataset.name;if(isOff(n)){toast(offMsg(n));return}if(!j.crew.some(c=>c.name.toLowerCase()===n.toLowerCase()))j.crew.push({name:n,v:autoVeh(n,j)})}
-  else if(act==='extra'){const inp=$('extra-'+j.id);const n=fmtName(inp.value);if(n&&isOff(n)){toast(offMsg(n));return}if(n&&!j.crew.some(c=>c.name.toLowerCase()===n.toLowerCase()))j.crew.push({name:n,v:autoVeh(n,j)})}
+  else if(act==='extra'){const inp=$('extra-'+j.id);const typed=fmtName(inp.value),mw=typed?matchWorker(typed):null;const n=mw||typed;if(mw&&hKey(mw)!==hKey(typed))toast('“'+typed+'” = '+mw+' (do cadastro)');if(n&&isOff(n)){toast(offMsg(n));return}if(n&&!j.crew.some(c=>c.name.toLowerCase()===n.toLowerCase()))j.crew.push({name:n,v:autoVeh(n,j)})}
   else if(act==='up'&&i>0){jobs.splice(i,1);jobs.splice(i-1,0,j)}
   else if(act==='down'&&i<jobs.length-1){jobs.splice(i,1);jobs.splice(i+1,0,j)}
   else if(act==='left'){j.left=j.left?0:Date.now();openLeft.delete(j.id);if(j.left&&j.allWeek){saveDay();copyJobToNext(j,b,true)}}   // All Week: ao confirmar a saída, já vai pro dia seguinte
@@ -1649,7 +1649,7 @@ async function runSearch(){
   sRows=[];
   SDAYS.forEach(d=>(d.jobs||[]).forEach(j=>{
     const coHit=type!=='person'&&(fold(j.company).includes(q)||fold(j.address).includes(q));
-    const people=type==='company'?[]:(j.crew||[]).filter(c=>fold(c.name).includes(q));
+    const people=type==='company'?[]:(j.crew||[]).filter(c=>fold(c.name).includes(q)||fold(canonName(c.name)).includes(q));
     if(!coHit&&!people.length)return;
     sRows.push({date:d.date,j,people,coHit});
   }));
@@ -1657,7 +1657,7 @@ async function runSearch(){
   $('sInfo').textContent=`Período: ${from.split('-').reverse().join('/')} até ${to.split('-').reverse().join('/')} · ${SDAYS.length} dia(s) com escala`;
   // resumo
   const names=new Map(),cos=new Map();
-  sRows.forEach(r=>{r.people.forEach(c=>names.set(c.name,(names.get(c.name)||new Set()).add(r.date)));
+  sRows.forEach(r=>{r.people.forEach(c=>names.set(canonName(c.name),(names.get(c.name)||new Set()).add(r.date)));
     const k=r.j.company||'Obra';cos.set(k,(cos.get(k)||0)+1)});
   let sum='';
   if(names.size===1){const [n,ds]=[...names][0];const byCo=new Map();sRows.forEach(r=>{if(r.people.length){const k=r.j.company||'Obra';byCo.set(k,(byCo.get(k)||0)+1)}});
@@ -1929,6 +1929,14 @@ if($('tmGoneBtn')){$('tmGoneBtn').hidden=!(isAdmin||FIN);$('tmGoneBtn').onclick=
 /* ---- ⏱ Horas por funcionário (financeiro): junta as T&M do período ---- */
 let hrsData=[],hrsOpen={},hrsBusy=0;
 const hKey=s=>tidy(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+/* mesmo funcionário escrito de jeito diferente: "Rogério" / "rogerio" / "Rogério C." = "Rogério Costa" do cadastro
+   (só quando bate com UM funcionário só; dois Rogérios no cadastro → não adivinha) */
+function matchWorker(n){const k=hKey(n).replace(/[.,]/g,' ').replace(/\s+/g,' ').trim();if(!k)return null;const W=(S.workers||[]).filter(w=>typeof w==='string'&&tidy(w));
+  const ex=W.find(w=>hKey(w)===k);if(ex)return ex;const t=k.split(' ');
+  const hit=W.filter(w=>{const u=hKey(w).split(' ');if(u[0]!==t[0]||t.length>u.length)return false;
+    let j=1;for(let i=1;i<t.length;i++){while(j<u.length&&!(u[j]===t[i]||(t[i].length<=2&&u[j].startsWith(t[i]))))j++;if(j>=u.length)return false;j++}return true});
+  return hit.length===1?hit[0]:null}
+const canonName=n=>matchWorker(n)||fmtName(n);
 const dAdd=(ds,n)=>{const[y,m,d]=ds.split('-').map(Number);const x=new Date(y,m-1,d+n);return iso(x)};
 const monOf=ds=>{const[y,m,d]=ds.split('-').map(Number);const x=new Date(y,m-1,d);return dAdd(ds,-((x.getDay()+6)%7))};
 const WDS=['dom','seg','ter','qua','qui','sex','sáb'];
@@ -1945,7 +1953,7 @@ async function hrsLoad(){let a=$('hrsFrom').value,b=$('hrsTo').value;if(!a||!b)r
   catch(e){console.error(e);$('hrsInfo').textContent='Não consegui carregar ('+(e.code||'erro')+').'}}
 function hrsRows(){const a=$('hrsFrom').value,b=$('hrsTo').value,drafts=$('hrsDrafts').checked;const out=[];
   hrsData.forEach(t=>{if(t.date<a||t.date>b)return;if(t.status==='draft'&&!drafts)return;
-    (t.rows||[]).forEach(r=>{if(!tidy(r.name))return;out.push({tmid:t._id,date:t.date,name:fmtName(r.name),key:hKey(r.name),company:t.company||'',location:t.location||'',jobNo:t.jobNo||'',no:t.no||'',
+    (t.rows||[]).forEach(r=>{if(!tidy(r.name))return;const cn=canonName(r.name);out.push({tmid:t._id,date:t.date,name:fmtName(cn),key:hKey(cn),company:t.company||'',location:t.location||'',jobNo:t.jobNo||'',no:t.no||'',
       status:t.status,invoice:t.invoice||'',in:r.in||'',out:r.out||'',min:rowMinutes(r)})})});
   return out.sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:x.name.localeCompare(y.name,'pt'))}
 function hrsGroup(rows){const g={};rows.forEach(r=>{const w=g[r.key]||(g[r.key]={name:r.name,key:r.key,days:{},min:0,sheets:new Set(),rows:[]});
@@ -2254,12 +2262,12 @@ async function wkLoad(){const btn=$('wkGo');if(wkBusy)return;
     const [dq,oq,aq]=await Promise.all([wkT(db.collection('days').where('date','>=',a).where('date','<=',b).get(),25000),
       wkT(db.collection('dayoff').where('date','>=',a).where('date','<=',b).get(),15000).catch(()=>({docs:[]})),
       wkT(db.collection('attendance').where('date','>=',a).where('date','<=',b).get(),15000).catch(()=>({docs:[]}))]);
-    const off={};oq.docs.forEach(d=>{const x=d.data();off[x.date]=new Set(Object.keys(x.people||{}).map(nkey))});
-    const miss={};aq.docs.forEach(d=>{const x=d.data();Object.entries(x.people||{}).forEach(([n,s])=>{if(s==='out')(miss[x.date]=miss[x.date]||new Set()).add(nkey(n))})});
+    const off={};oq.docs.forEach(d=>{const x=d.data();off[x.date]=new Set(Object.keys(x.people||{}).map(n=>nkey(canonName(n))))});
+    const miss={};aq.docs.forEach(d=>{const x=d.data();Object.entries(x.people||{}).forEach(([n,s])=>{if(s==='out')(miss[x.date]=miss[x.date]||new Set()).add(nkey(canonName(n)))})});
     const P0={};const add=n=>{const k=nkey(n);return P0[k]=P0[k]||{name:fmtName(n),work:0,fora:0,off:0,miss:0,last:'',reg:false}};
     (S.workers||[]).forEach(w=>{if(typeof w==='string'&&tidy(w))add(w).reg=true});
     const days=dq.docs.map(d=>d.data()).filter(d=>d&&d.date&&(d.jobs||[]).some(j=>j&&(j.crew||[]).length)).sort((x,y)=>x.date<y.date?-1:1);
-    days.forEach(d=>{const inn=new Set();(d.jobs||[]).forEach(j=>(j.crew||[]).forEach(c=>{const n=c&&typeof c.name==='string'?c.name:'';if(tidy(n)){inn.add(nkey(n));add(n)}}));
+    days.forEach(d=>{const inn=new Set();(d.jobs||[]).forEach(j=>(j.crew||[]).forEach(c=>{const n=c&&typeof c.name==='string'?canonName(c.name):'';if(tidy(n)){inn.add(nkey(n));add(n)}}));
       Object.entries(P0).forEach(([k,p])=>{if(inn.has(k)){p.work++;p.last=d.date;if(miss[d.date]&&miss[d.date].has(k))p.miss++}else if(off[d.date]&&off[d.date].has(k))p.off++;else if(p.reg)p.fora++})});
     WK={a,b,days:days.length,rows:Object.values(P0).filter(p=>p.reg||p.work)};wkRender()}
   catch(e){console.error(e);$('wkInfo').innerHTML='<b style="color:var(--bad)">Não consegui carregar o resumo</b> ('+esc(String(e&&(e.code||e.message)||e))+'). Tente de novo; se continuar, mande um print desta mensagem.'}
