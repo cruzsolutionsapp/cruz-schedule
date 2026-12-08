@@ -181,6 +181,17 @@
       <div class="sresults" id="sResults"></div>
       <button class="btn" id="sCsv" hidden>⬇️ Baixar resultado (.csv)</button>
     </div>
+    <div class="panel" id="wkPanel">
+      <h2>📊 Quem trabalhou mais · quem ficou mais fora</h2>
+      <div class="hrsbar">
+        <select id="wkPer" aria-label="Período"><option value="w4" selected>Últimas 4 semanas</option><option value="wk">Esta semana</option><option value="m0">Este mês</option><option value="m1">Mês passado</option><option value="d90">Últimos 3 meses</option><option value="custom">Escolher datas</option></select>
+        <span class="scustom" id="wkCustom" hidden><label>de <input type="date" id="wkFrom"></label><label>até <input type="date" id="wkTo"></label></span>
+        <button class="btn primary" id="wkGo">Ver resumo</button>
+        <button class="btn" id="wkXls" hidden>⬇️ Baixar Excel</button>
+      </div>
+      <p class="hint" id="wkInfo">Conta só os dias que tiveram escala. Toque no título da coluna pra ordenar.</p>
+      <div class="tmtablewrap"><table class="hrstable" id="wkTable"></table></div>
+    </div>
   </section>
 
   <section id="view-photos" hidden>

@@ -182,6 +182,9 @@
     'Mensagem': 'Message', 'Cole aqui o SMS do cliente…': 'Paste the customer\'s text here…', 'Adicionar aos pedidos': 'Add to requests', '✓ Pedido adicionado': '✓ Request added',
     'Cole a mensagem': 'Paste the message', 'Coloque de quem é (telefone ou nome)': 'Enter who it\'s from (phone or name)', 'Ex.: (508) 555-1234': 'E.g.: (508) 555-1234',
     'Nenhum pedido ainda. Cole um SMS acima, ou ligue o iPhone da empresa (aí chega sozinho).': 'No requests yet. Paste a text above, or connect the company iPhone (then they come in by themselves).',
+    '📊 Quem trabalhou mais · quem ficou mais fora': '📊 Who worked most · who sat out most', 'Últimas 4 semanas': 'Last 4 weeks', 'Este mês': 'This month', 'Mês passado': 'Last month',
+    'Últimos 3 meses': 'Last 3 months', 'Escolher datas': 'Pick dates', 'Ver resumo': 'Show summary', 'Escalado': 'Scheduled', 'Fora do schedule': 'Unassigned', 'Faltou': 'No-show',
+    '% dos dias': '% of days', 'Última vez': 'Last time', '(extra)': '(extra)', 'Conta só os dias que tiveram escala. Toque no título da coluna pra ordenar.': 'Only counts days that had a schedule. Tap a column title to sort.',
     // confirm (linhas)
     '⚠️ Está SEM assinatura do cliente.': '⚠️ There\'s NO customer signature.', 'Depois de enviada ela fica trancada.': 'Once it\'s sent, it gets locked.'
   };
@@ -194,6 +197,7 @@
   const wdLow = s => s.replace(/\b(domingo|segunda|terça|quarta|quinta|sexta|sábado)\b/gi, m => WD[m.toLowerCase()] || m);
   const pl = (n, a, b) => (+n === 1 ? a : b);
   const RX = [
+    [/^(\d+) dias? com escala entre (\S+) e (\S+) · (\d+) funcionários\. Toque no título da coluna pra ordenar\.$/, '$1 days with a schedule between $2 and $3 · $4 workers. Tap a column title to sort.'],
     [/^(\d+) livres?$/, '$1 available'], [/^· (\d+) obras? marcadas?(?: · 🌴 (\d+) de day off)?$/, (m, a, b) => '· ' + a + ' ' + pl(a, 'job', 'jobs') + ' booked' + (b ? ' · 🌴 ' + b + ' on day off' : '')],
     [/^✓ livre$/, '✓ available'], [/^✗ já escalado na (.+)$/, '✗ already on $1'], [/^\+(\d+) \(mais\)$/, '+$1 (more)'],
     [/^📥 Pedidos \((\d+) novos?\)$/, (m, n) => '📥 Requests (' + n + ' new)'], [/^(\d+) novos?$/, '$1 new'],

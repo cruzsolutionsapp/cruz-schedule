@@ -2239,6 +2239,43 @@ try{if(window.BroadcastChannel&&!/^#demo/.test(location.hash)){const bc=new Broa
   const warn=()=>{if(others.size&&$('central').hidden)toast('⚠️ O app está aberto em '+(others.size+1)+' abas/janelas neste computador. Feche as outras pra não desfazer mudanças.',8000)};
   bc.onmessage=e=>{const m=e.data||{};if(m.t==='hi'){others.add(m.id);bc.postMessage({t:'here',id:TAB});warn()}else if(m.t==='here'){if(!others.has(m.id)){others.add(m.id);warn()}}else if(m.t==='bye')others.delete(m.id)};
   bc.postMessage({t:'hi',id:TAB});addEventListener('pagehide',()=>bc.postMessage({t:'bye',id:TAB}))}}catch(e){}
+
+/* ---- 📊 resumo por funcionário: dias escalado × fora do schedule × day off × faltas ---- */
+let WK=null,wkSort={k:'fora',d:-1};
+function wkRange(){const v=$('wkPer').value,t=iso(new Date());$('wkCustom').hidden=v!=='custom';
+  if(v==='wk')return [monOf(t),t];if(v==='w4')return [dAdd(monOf(t),-21),t];if(v==='d90')return [dAdd(t,-89),t];
+  if(v==='m0')return [t.slice(0,8)+'01',t];if(v==='m1'){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);const a=iso(d);const e=new Date(d.getFullYear(),d.getMonth()+1,0);return [a,iso(e)]}
+  return [$('wkFrom').value,$('wkTo').value]}
+async function wkLoad(){let [a,b]=wkRange();if(!a||!b){toast('Escolha as datas');return}if(a>b)[a,b]=[b,a];
+  $('wkInfo').textContent='Carregando…';$('wkTable').innerHTML='';
+  try{const [dq,oq,aq]=await Promise.all([db.collection('days').where('date','>=',a).where('date','<=',b).get(),
+      db.collection('dayoff').where('date','>=',a).where('date','<=',b).get().catch(()=>({docs:[]})),
+      db.collection('attendance').where('date','>=',a).where('date','<=',b).get().catch(()=>({docs:[]}))]);
+    const off={};oq.docs.forEach(d=>{const x=d.data();off[x.date]=new Set(Object.keys(x.people||{}).map(nkey))});
+    const miss={};aq.docs.forEach(d=>{const x=d.data();Object.entries(x.people||{}).forEach(([n,s])=>{if(s==='out')(miss[x.date]=miss[x.date]||new Set()).add(nkey(n))})});
+    const P0={};const add=n=>{const k=nkey(n);return P0[k]=P0[k]||{name:fmtName(n),work:0,fora:0,off:0,miss:0,last:'',reg:false}};
+    S.workers.forEach(w=>{add(w).reg=true});
+    const days=dq.docs.map(d=>d.data()).filter(d=>(d.jobs||[]).some(j=>(j.crew||[]).length)).sort((x,y)=>x.date<y.date?-1:1);
+    days.forEach(d=>{const inn=new Set();(d.jobs||[]).forEach(j=>(j.crew||[]).forEach(c=>{if(tidy(c.name))inn.add(nkey(c.name))}));
+      (d.jobs||[]).forEach(j=>(j.crew||[]).forEach(c=>{if(tidy(c.name))add(c.name)}));
+      Object.entries(P0).forEach(([k,p])=>{if(inn.has(k)){p.work++;p.last=d.date;if(miss[d.date]&&miss[d.date].has(k))p.miss++}else if(off[d.date]&&off[d.date].has(k))p.off++;else if(p.reg)p.fora++})});
+    WK={a,b,days:days.length,rows:Object.values(P0).filter(p=>p.reg||p.work)};wkRender()}
+  catch(e){console.error(e);$('wkInfo').textContent='Não consegui carregar ('+(e.code||'erro')+').'}}
+function wkRender(){if(!WK)return;const R=WK.rows.slice(),k=wkSort.k,d=wkSort.d;
+  R.sort((x,y)=>{const v=k==='name'?x.name.localeCompare(y.name,'pt'):(x[k]||0)-(y[k]||0)||(k==='last'?0:0);return (k==='name'||k==='last'?(k==='last'?(x.last<y.last?-1:x.last>y.last?1:0):v):v)*d||x.name.localeCompare(y.name,'pt')});
+  const pct=p=>WK.days?Math.round(p.work/WK.days*100):0;
+  $('wkInfo').innerHTML=`<b>${WK.days}</b> dia${WK.days===1?'':'s'} com escala entre ${esc(WK.a.split('-').reverse().join('/'))} e ${esc(WK.b.split('-').reverse().join('/'))} · ${WK.rows.length} funcionários. Toque no título da coluna pra ordenar.`;
+  const th=(key,label)=>`<th class="${key==='name'?'':'hd'} wksort" data-wk="${key}">${label}${wkSort.k===key?(wkSort.d<0?' ▼':' ▲'):''}</th>`;
+  $('wkTable').innerHTML=`<thead><tr>${th('name','Funcionário')}${th('work','Escalado')}${th('fora','Fora do schedule')}${th('off','🌴 Day off')}${th('miss','Faltou')}${th('pct','% dos dias')}${th('last','Última vez')}</tr></thead><tbody>`+
+    R.map(p=>{p.pct=pct(p);return `<tr><td><b>${esc(p.name)}</b>${p.reg?'':' <small class="hint">(extra)</small>'}</td><td class="hd">${p.work}</td><td class="hd ${p.fora>=Math.max(3,WK.days/2)?'wkhot':''}">${p.reg?p.fora:'—'}</td><td class="hd">${p.off||''}</td><td class="hd ${p.miss?'wkhot':''}">${p.miss||''}</td>
+      <td class="hd"><span class="wkbar"><i style="width:${p.pct}%"></i></span> ${p.pct}%</td><td class="hd">${p.last?esc(dmy(p.last)):'—'}</td></tr>`}).join('')+'</tbody>';
+  $('wkXls').hidden=!R.length}
+function wkXls(){if(!WK)return;const R=WK.rows.slice().sort((x,y)=>y.work-x.work);const rows=[['Resumo por funcionário · '+WK.a.split('-').reverse().join('/')+' a '+WK.b.split('-').reverse().join('/')+' · '+WK.days+' dias com escala'],[],
+  ['Funcionário','Dias escalado','Fora do schedule','Day off','Faltou','% dos dias','Última vez escalado']];
+  R.forEach(p=>rows.push([p.name+(p.reg?'':' (extra)'),p.work,p.reg?p.fora:'',p.off,p.miss,WK.days?Math.round(p.work/WK.days*100):0,p.last?p.last.split('-').reverse().join('/'):'']));
+  const blob=makeXlsx([{name:'Resumo',rows,bold:[0,2],cols:[28,14,16,10,9,11,18]}]);const u=URL.createObjectURL(blob),el=document.createElement('a');el.href=u;el.download='resumo-funcionarios_'+WK.a+'_a_'+WK.b+'.xlsx';document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+if($('wkPanel')){$('wkPanel').hidden=!P.escala;$('wkPer').onchange=()=>{$('wkCustom').hidden=$('wkPer').value!=='custom';if($('wkPer').value!=='custom')wkLoad()};$('wkGo').onclick=wkLoad;$('wkXls').onclick=wkXls;
+  $('wkTable').addEventListener('click',e=>{const t=e.target.closest('[data-wk]');if(!t)return;const k=t.dataset.wk;wkSort=wkSort.k===k?{k,d:-wkSort.d}:{k,d:k==='name'?1:-1};wkRender()})}
 if(viewer)tab('day');
 $('date').value=cur;showWeekday();
 S=normRoster(null);
