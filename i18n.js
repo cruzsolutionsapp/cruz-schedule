@@ -198,6 +198,7 @@
   const wdLow = s => s.replace(/\b(domingo|segunda|terça|quarta|quinta|sexta|sábado)\b/gi, m => WD[m.toLowerCase()] || m);
   const pl = (n, a, b) => (+n === 1 ? a : b);
   const RX = [
+    [/^· desde (.+)$/, '· since $1'], [/^Carregando… \(vendo quando cada um começou — só desta vez\)$/, 'Loading… (checking when each person started — only this once)'],
     [/^Juntar “(.+)” com (.+)\?$/, 'Merge “$1” with $2?'], [/^Juntado: (.+)$/, 'Merged: $1'], [/^Separar “(.+)” de (.+)\?$/, 'Unmerge “$1” from $2?'], [/^Nomes juntados: /, 'Merged names: '],
     [/^“(.+)” = (.+) \(do cadastro\)$/, '“$1” = $2 (from Setup)'],
     [/^Não consegui carregar o resumo$/, "Couldn't load the summary"],
