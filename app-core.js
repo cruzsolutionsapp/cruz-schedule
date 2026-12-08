@@ -2296,16 +2296,26 @@ function wkRender(){if(!WK)return;const R=WK.rows.slice(),k=wkSort.k,d=wkSort.d;
     R.map(p=>{p.pct=pct(p);return `<tr><td><b>${esc(p.name)}</b>${p.from&&p.from>WK.a?` <small class="hint">· desde ${esc(dmy(p.from))}</small>`:''}${p.reg?'':' <small class="hint">(extra)</small>'+(P.cadastro?`<br><select class="wkmerge" data-wkm="${esc(p.name)}" aria-label="É a mesma pessoa que"><option value="">É a mesma pessoa que…</option>${(S.workers||[]).slice().sort((a,b)=>a.localeCompare(b,'pt')).map(w=>`<option>${esc(w)}</option>`).join('')}</select>`:'')}</td><td class="hd">${p.work}</td><td class="hd ${p.fora>=Math.max(3,WK.days/2)?'wkhot':''}">${p.reg?p.fora:'—'}</td><td class="hd">${p.off||''}</td><td class="hd ${p.miss?'wkhot':''}">${p.miss||''}</td>
       <td class="hd"><span class="wkbar"><i style="width:${p.pct}%"></i></span> ${p.pct}%</td><td class="hd">${p.last?esc(dmy(p.last)):'—'}</td></tr>`}).join('')+'</tbody>';
   const al=Object.entries(S.aliases||{});$('wkAlias').innerHTML=al.length?'Nomes juntados: '+al.map(([k,w])=>`<span class="wkal">${esc(k)} → ${esc(w)}${P.cadastro?` <button class="linkbtn" data-wkun="${esc(k)}" title="Separar de novo">✕</button>`:''}</span>`).join(' · '):'';
-  $('wkXls').hidden=!R.length}
-function wkXls(){if(!WK)return;const fo=p=>p.reg?p.fora:-1;
+  $('wkXls').hidden=$('wkShare').hidden=!R.length}
+function wkXlsBuild(){const fo=p=>p.reg?p.fora:-1;
   const R=WK.rows.slice().sort((x,y)=>fo(y)-fo(x)||x.work-y.work||x.name.localeCompare(y.name,'pt'));
   const hot=p=>p.reg&&p.fora>=Math.max(3,WK.days/2);
   const rows=[['Resumo por funcionário · '+WK.a.split('-').reverse().join('/')+' a '+WK.b.split('-').reverse().join('/')+' · '+WK.days+' dias com escala · em ordem de quem ficou mais fora do schedule'],[],
   ['Funcionário','Fora do schedule','Dias escalado','Day off','Faltou','% dos dias','Última vez escalado']];
   R.forEach(p=>rows.push([p.name+(p.reg?'':' (extra)'),p.reg?p.fora:'',p.work,p.off,p.miss,(p.avail?Math.round(p.work/p.avail*100):0)+'%',p.last?p.last.split('-').reverse().join('/'):'']));
   const sty=(ri,ci)=>{if(ri===0)return 1;if(ri===2)return ci===1?6:3;if(ri<3)return null;const p=R[ri-3];if(ci===1)return hot(p)?5:4;if(ci===0)return 3;return 2};
-  const blob=makeXlsx([{name:'Resumo',rows,sty,cols:[28,17,14,10,9,11,19]}]);const u=URL.createObjectURL(blob),el=document.createElement('a');el.href=u;el.download='resumo-funcionarios_'+WK.a+'_a_'+WK.b+'.xlsx';document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
-if($('wkPanel')){$('wkPanel').hidden=!P.escala;$('wkPer').onchange=()=>{$('wkCustom').hidden=$('wkPer').value!=='custom';if($('wkPer').value!=='custom')wkLoad()};$('wkGo').onclick=()=>{wkLoad().catch(e=>{console.error(e);$('wkInfo').textContent='Erro: '+(e&&e.message||e)})};$('wkXls').onclick=wkXls;
+  return {blob:makeXlsx([{name:'Resumo',rows,sty,cols:[28,17,14,10,9,11,19]}]),name:'resumo-funcionarios_'+WK.a+'_a_'+WK.b+'.xlsx'}}
+function wkDl(f){const u=URL.createObjectURL(f.blob),el=document.createElement('a');el.href=u;el.download=f.name;document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+/* 📤 manda o Excel pelo WhatsApp: o link do WhatsApp só leva texto, então usa o "Compartilhar" do aparelho (iPhone/iPad/Mac/Android/Windows) — a pessoa escolhe WhatsApp na lista */
+async function wkShare(){if(!WK)return;const f=wkXlsBuild(),dm=s=>s.split('-').reverse().slice(0,2).join('/');
+  const txt='📊 Resumo por funcionário ('+dm(WK.a)+' a '+dm(WK.b)+')';
+  try{const file=new File([f.blob],f.name,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:txt,text:txt});return}}
+  catch(e){if(e&&e.name==='AbortError')return;console.error(e)}
+  wkDl(f);
+  alert('Este navegador não deixa mandar arquivo direto.\n\nO Excel foi baixado. Agora vai abrir o WhatsApp: escolha a conversa e anexe o arquivo "'+f.name+'" (📎 → Documento).');
+  window.open('https://api.whatsapp.com/send?text='+encodeURIComponent(txt+' — segue o Excel em anexo'),'_blank')}
+if($('wkPanel')){$('wkPanel').hidden=!P.escala;$('wkPer').onchange=()=>{$('wkCustom').hidden=$('wkPer').value!=='custom';if($('wkPer').value!=='custom')wkLoad()};$('wkGo').onclick=()=>{wkLoad().catch(e=>{console.error(e);$('wkInfo').textContent='Erro: '+(e&&e.message||e)})};$('wkXls').onclick=()=>{if(WK)wkDl(wkXlsBuild())};$('wkShare').onclick=wkShare;
   $('wkTable').addEventListener('change',e=>{const s=e.target.closest('[data-wkm]');if(!s||!s.value)return;const from=s.dataset.wkm,to=s.value;
     if(!confirm('Juntar “'+from+'” com '+to+'?\n\nDaqui pra frente o app conta os dois como a mesma pessoa (resumo, horas do T&M, busca e escala).')){s.value='';return}
     S.aliases=Object.assign({},S.aliases||{},{[nmTok(from)]:to});saveRoster();toast('Juntado: '+from+' → '+to);wkLoad()});
